@@ -24,6 +24,9 @@ class game_Screen:
         self.selected_cells = set()
         self.ship_cells = set()
 
+        self.enemy_selected_cells = set()
+        self.enemy_ship_cells = set()
+
         if self.settings.ship_placement_mode == ShipPlacementMode.AUTO:
             self.auto_planning()
             self.stage = GameStage.PLAYING
@@ -60,7 +63,7 @@ class game_Screen:
                 continue
 
             x, y = event.pos
-            horizontal_offset = x - CENTER_Y_SPACING
+            horizontal_offset = x - CENTER_Y_SPACING + (SCREEN_WIDTH * 0.25)
             vertical_offset = y - CENTER_X_SPACING
             horizontal_cell = horizontal_offset // step
             vertical_cell = vertical_offset // step
@@ -94,11 +97,12 @@ class game_Screen:
 
                     
     def draw(self, font):
-        text = font.render(f"current stage {self.stage}", False, (0,0,0))
-        self.screen.blit(text, (0,0))
+        text = font.render("Your board", False, (0,0,0))
+        self.screen.blit(text, ((((CELL_SIZE + GRID_SPACING) * ((GRID_SIZE - 1) // 2)) + CENTER_Y_SPACING - (SCREEN_WIDTH * 0.25)) - text.get_size()[1], SCREEN_WIDTH * 0.02))
 
-        placement_text = font.render(f"current placement mode {self.settings.ship_placement_mode}", False, (0,0,0))
-        self.screen.blit(placement_text, (0, 50))
+        placement_text = font.render("Enemy's board", False, (0,0,0))
+        self.screen.blit(placement_text, ((((CELL_SIZE + GRID_SPACING) * ((GRID_SIZE - 1) // 2)) + CENTER_Y_SPACING + (SCREEN_WIDTH * 0.25)) - placement_text.get_size()[1], SCREEN_WIDTH * 0.02))
+
 
         main_menu_text = font.render("Main Menu", False, (0,0,0))
 
@@ -147,15 +151,29 @@ class game_Screen:
                     color = COLOR_SHIP
                 elif (y, x) in self.selected_cells:
                     color = COLOR_SHOT
-                
-
-                # print(INITIAL_X_SPACING, INITIAL_Y_SPACING)
     
                 pygame.draw.rect(
                     self.screen,
                     color,
                     pygame.Rect(
-                        ((CELL_SIZE + GRID_SPACING) * y) + CENTER_Y_SPACING,
+                        ((CELL_SIZE + GRID_SPACING) * y) + CENTER_Y_SPACING - (SCREEN_WIDTH * 0.25),
+                        ((CELL_SIZE + GRID_SPACING) * x) + CENTER_X_SPACING,
+                        CELL_SIZE,
+                        CELL_SIZE))
+
+                color = COLOR_CELL
+                if (y, x) in self.enemy_selected_cells and (y, x) in self.enemy_ship_cells:
+                    color = COLOR_DEAD_SHIP
+                elif (y, x) in self.enemy_ship_cells:
+                    color = COLOR_SHIP
+                elif (y, x) in self.enemy_selected_cells:
+                    color = COLOR_SHOT
+
+                pygame.draw.rect(
+                    self.screen,
+                    color,
+                    pygame.Rect(
+                        ((CELL_SIZE + GRID_SPACING) * y) + CENTER_Y_SPACING + (SCREEN_WIDTH * 0.25),
                         ((CELL_SIZE + GRID_SPACING) * x) + CENTER_X_SPACING,
                         CELL_SIZE,
                         CELL_SIZE))

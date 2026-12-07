@@ -8,6 +8,10 @@ class GameStage(Enum):
     READY = auto()
     PLAYING = auto()
 
+class Turn(Enum):
+    PLAYER = auto()
+    ENEMY = auto()
+
 class game_Screen:
     def __init__(self, screen, settings):
         self.screen = screen
@@ -17,6 +21,8 @@ class game_Screen:
 
         self.start_button = None
         self.main_menu_button = None
+
+        self.turn = Turn.PLAYER
         
         self.start()
 
@@ -44,22 +50,31 @@ class game_Screen:
 
             self.ship_cells.add((rand1, rand2))
 
-    def manual_planning(self, horizontal_offset, horizontal_cell, vertical_offset, vertical_cell, step):
+    def manual_planning(self, horizontal_offset, horizontal_cell, vertical_offset, vertical_cell, step, event):
         if (
             0 <= horizontal_cell < GRID_SIZE
             and 0 <= vertical_cell < GRID_SIZE
             and horizontal_offset % step < CELL_SIZE
             and vertical_offset % step < CELL_SIZE
         ):
-            self.ship_cells.add((horizontal_cell, vertical_cell))
+            if event.button == 1:
+                if len(self.ship_cells) < SHIP_NUMBER:
+                    self.ship_cells.add((horizontal_cell, vertical_cell))
+            elif event.button == 3:
+                if not (horizontal_cell, vertical_cell) in self.ship_cells:
+                    return
+
+                self.ship_cells.remove((horizontal_cell, vertical_cell))
 
         if len(self.ship_cells) == SHIP_NUMBER:
             self.stage = GameStage.READY
+        else:
+            self.stage = GameStage.PLANNING
 
     def handle_events(self, events):
         step = CELL_SIZE + GRID_SPACING
         for event in events:
-            if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
+            if event.type != pygame.MOUSEBUTTONDOWN or not event.button == 1 and not event.button == 3:
                 continue
 
             x, y = event.pos
@@ -77,13 +92,13 @@ class game_Screen:
                     return "main_menu"
                     
 
-            if len(self.ship_cells) != SHIP_NUMBER:
+            if not self.stage == GameStage.PLAYING:
                 if self.settings.ship_placement_mode == ShipPlacementMode.AUTO:
                     self.auto_planning()
                     self.stage = GameStage.PLAYING
                     
                 elif self.settings.ship_placement_mode == ShipPlacementMode.MANUAL:
-                    self.manual_planning(horizontal_offset, horizontal_cell, vertical_offset, vertical_cell, step)
+                    self.manual_planning(horizontal_offset, horizontal_cell, vertical_offset, vertical_cell, step, event)
                     return
 
             if self.stage == GameStage.PLAYING:
@@ -95,6 +110,10 @@ class game_Screen:
                 ):
                     self.selected_cells.add((horizontal_cell, vertical_cell))
 
+            # if self.turn == Turn.PLAYER:
+            #     self.turn = Turn.ENEMY
+            # else:
+            #     self.turn = Turn.PLAYER
                     
     def draw(self, font):
         text = font.render("Your board", False, (0,0,0))
@@ -102,6 +121,16 @@ class game_Screen:
 
         placement_text = font.render("Enemy's board", False, (0,0,0))
         self.screen.blit(placement_text, ((((CELL_SIZE + GRID_SPACING) * ((GRID_SIZE - 1) // 2)) + CENTER_Y_SPACING + (SCREEN_WIDTH * 0.25)) - placement_text.get_size()[1], SCREEN_WIDTH * 0.02))
+
+        if self.stage == GameStage.PLAYING:
+            if self.turn == Turn.PLAYER:
+                turn_text = font.render("Your Turn", False, (0,0,0))
+            elif self.turn == Turn.ENEMY:
+                turn_text = font.render("Enemy's Turn", False, (0,0,0))
+        else:
+            turn_text = font.render(f"Place your ships ({len(self.ship_cells)}/{SHIP_NUMBER})", False, (0,0,0))
+
+        self.screen.blit(turn_text, ((SCREEN_WIDTH // 2) - (turn_text.get_size()[0] // 2), (SCREEN_HEIGHT * 0.05)))
 
 
         main_menu_text = font.render("Main Menu", False, (0,0,0))

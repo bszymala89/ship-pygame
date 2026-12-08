@@ -32,10 +32,24 @@ class game_Screen:
 
         self.enemy_selected_cells = set()
         self.enemy_ship_cells = set()
+        self.enemy_turn_end_time = None
 
         if self.settings.ship_placement_mode == ShipPlacementMode.AUTO:
             self.auto_planning()
             self.stage = GameStage.PLAYING
+
+    def dummy_enemy_turn(self):
+        self.turn = Turn.ENEMY
+        self.enemy_turn_end_time = pygame.time.get_ticks() + random.randint(2000, 4000)
+
+    def update_enemy_turn(self):
+        if (
+            self.turn == Turn.ENEMY
+            and self.enemy_turn_end_time
+            and pygame.time.get_ticks() >= self.enemy_turn_end_time
+        ):
+            self.turn = Turn.PLAYER
+            self.enemy_turn_end_time = None
 
     def auto_planning(self):
         while True:
@@ -72,9 +86,13 @@ class game_Screen:
             self.stage = GameStage.PLANNING
 
     def handle_events(self, events):
+        self.update_enemy_turn()
         step = CELL_SIZE + GRID_SPACING
         for event in events:
             if event.type != pygame.MOUSEBUTTONDOWN or not event.button == 1 and not event.button == 3:
+                continue
+
+            if self.stage == GameStage.PLAYING and self.turn == Turn.ENEMY:
                 continue
 
             x, y = event.pos
@@ -102,18 +120,21 @@ class game_Screen:
                     return
 
             if self.stage == GameStage.PLAYING:
+                if event.button != 1:
+                    continue
+
+                enemy_horizontal_offset = x - CENTER_Y_SPACING - (SCREEN_WIDTH * 0.25)
+
                 if (
-                    0 <= horizontal_cell < GRID_SIZE
+                    0 <= enemy_horizontal_offset // step < GRID_SIZE
                     and 0 <= vertical_cell < GRID_SIZE
-                    and horizontal_offset % step < CELL_SIZE
+                    and enemy_horizontal_offset % step < CELL_SIZE
                     and vertical_offset % step < CELL_SIZE
                 ):
-                    self.selected_cells.add((horizontal_cell, vertical_cell))
-
-            # if self.turn == Turn.PLAYER:
-            #     self.turn = Turn.ENEMY
-            # else:
-            #     self.turn = Turn.PLAYER
+                    enemy_cell = (int(enemy_horizontal_offset // step), int(vertical_cell))
+                    if enemy_cell not in self.enemy_ship_cells:
+                        self.enemy_ship_cells.add(enemy_cell)
+                        self.dummy_enemy_turn()
                     
     def draw(self, font):
         text = font.render("Your board", False, (0,0,0))

@@ -34,6 +34,8 @@ class game_Screen:
         self.enemy_ship_cells = set()
         self.enemy_turn_end_time = None
 
+        self.player_win = None
+
         self.auto_planning(self.enemy_ship_cells)
 
         if self.settings.ship_placement_mode == ShipPlacementMode.AUTO:
@@ -137,6 +139,21 @@ class game_Screen:
                     if enemy_cell not in self.enemy_selected_cells:
                         self.enemy_selected_cells.add(enemy_cell)
                         self.dummy_enemy_turn()
+
+
+            killed_ships = 0
+            enemy_killed_ships = 0
+            for y in range(GRID_SIZE):
+                for x in range(GRID_SIZE):
+                    if (y, x) in self.selected_cells and (y, x) in self.ship_cells:
+                        killed_ships += 1
+                    if (y, x) in self.enemy_selected_cells and (y, x) in self.enemy_ship_cells:
+                        enemy_killed_ships += 1
+
+            if killed_ships == SHIP_NUMBER:
+                self.player_win = False
+            elif enemy_killed_ships == SHIP_NUMBER:
+                self.player_win = True
                     
     def draw(self, font):
         text = font.render("Your board", False, (0,0,0))
@@ -146,7 +163,13 @@ class game_Screen:
         self.screen.blit(placement_text, ((((CELL_SIZE + GRID_SPACING) * ((GRID_SIZE - 1) // 2)) + CENTER_Y_SPACING + (SCREEN_WIDTH * 0.25)) - placement_text.get_size()[1], SCREEN_WIDTH * 0.02))
 
         if self.stage == GameStage.PLAYING:
-            if self.turn == Turn.PLAYER:
+            if self.player_win != None:
+                if self.player_win == True:
+                    turn_text = font.render("You have won", False, (0,0,0))
+                else:
+                    turn_text = font.render("The enemy has won", False, (0,0,0))
+
+            elif self.turn == Turn.PLAYER:
                 turn_text = font.render("Your Turn", False, (0,0,0))
             elif self.turn == Turn.ENEMY:
                 turn_text = font.render("Enemy's Turn", False, (0,0,0))

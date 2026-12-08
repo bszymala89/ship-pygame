@@ -6,6 +6,8 @@ from dataclasses import dataclass
 SCREEN_WIDTH = 1280
 SCREEN_HEIGHT = 720
 
+DEBUG_MODE = True
+
 SHIP_NUMBER = 5
 
 GRID_SIZE = 10

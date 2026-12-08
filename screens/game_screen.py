@@ -1,4 +1,4 @@
-from settings import GRID_SIZE, CELL_SIZE, GRID_SPACING, COLOR_CELL, COLOR_DEAD_SHIP, COLOR_SHOT,  COLOR_SHIP, COLOR_BACKROUND, CENTER_X_SPACING, CENTER_Y_SPACING, SHIP_NUMBER, SCREEN_HEIGHT, SCREEN_WIDTH, ShipPlacementMode
+from settings import GRID_SIZE, CELL_SIZE, GRID_SPACING, COLOR_CELL, COLOR_DEAD_SHIP, COLOR_SHOT,  COLOR_SHIP, COLOR_BACKROUND, CENTER_X_SPACING, CENTER_Y_SPACING, SHIP_NUMBER, SCREEN_HEIGHT, SCREEN_WIDTH, DEBUG_MODE, ShipPlacementMode
 from enum import Enum, auto
 import pygame
 import random
@@ -34,8 +34,10 @@ class game_Screen:
         self.enemy_ship_cells = set()
         self.enemy_turn_end_time = None
 
+        self.auto_planning(self.enemy_ship_cells)
+
         if self.settings.ship_placement_mode == ShipPlacementMode.AUTO:
-            self.auto_planning()
+            self.auto_planning(self.ship_cells)
             self.stage = GameStage.PLAYING
 
     def dummy_enemy_turn(self):
@@ -51,18 +53,18 @@ class game_Screen:
             self.turn = Turn.PLAYER
             self.enemy_turn_end_time = None
 
-    def auto_planning(self):
+    def auto_planning(self, ship_list):
         while True:
-            if len(self.ship_cells) == SHIP_NUMBER:
+            if len(ship_list) == SHIP_NUMBER:
                 break
 
             rand1 = random.randint(0, GRID_SIZE - 1)
             rand2 = random.randint(0, GRID_SIZE - 1)
 
-            if (rand1, rand2) in self.ship_cells:
+            if (rand1, rand2) in ship_list:
                 continue
 
-            self.ship_cells.add((rand1, rand2))
+            ship_list.add((rand1, rand2))
 
     def manual_planning(self, horizontal_offset, horizontal_cell, vertical_offset, vertical_cell, step, event):
         if (
@@ -112,7 +114,7 @@ class game_Screen:
 
             if not self.stage == GameStage.PLAYING:
                 if self.settings.ship_placement_mode == ShipPlacementMode.AUTO:
-                    self.auto_planning()
+                    self.auto_planning(self.ship_cells)
                     self.stage = GameStage.PLAYING
                     
                 elif self.settings.ship_placement_mode == ShipPlacementMode.MANUAL:
@@ -132,8 +134,8 @@ class game_Screen:
                     and vertical_offset % step < CELL_SIZE
                 ):
                     enemy_cell = (int(enemy_horizontal_offset // step), int(vertical_cell))
-                    if enemy_cell not in self.enemy_ship_cells:
-                        self.enemy_ship_cells.add(enemy_cell)
+                    if enemy_cell not in self.enemy_selected_cells:
+                        self.enemy_selected_cells.add(enemy_cell)
                         self.dummy_enemy_turn()
                     
     def draw(self, font):
@@ -214,7 +216,7 @@ class game_Screen:
                 color = COLOR_CELL
                 if (y, x) in self.enemy_selected_cells and (y, x) in self.enemy_ship_cells:
                     color = COLOR_DEAD_SHIP
-                elif (y, x) in self.enemy_ship_cells:
+                elif (y, x) in self.enemy_ship_cells and DEBUG_MODE:
                     color = COLOR_SHIP
                 elif (y, x) in self.enemy_selected_cells:
                     color = COLOR_SHOT

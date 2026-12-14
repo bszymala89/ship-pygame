@@ -10,6 +10,9 @@ DEBUG_MODE = True
 
 SHIP_NUMBER = 5
 
+FIRST_TIER_SHIP_COUNT = 2
+
+
 GRID_SIZE = 10
 CELL_SIZE = 50
 GRID_SPACING = 5
@@ -37,3 +40,4 @@ class ShipPlacementMode(Enum):
 class Settings:
     play_mode: PlayMode = PlayMode.PLAYER_VS_MACHINE
     ship_placement_mode: ShipPlacementMode = ShipPlacementMode.MANUAL
+    first_tier_ship_count = FIRST_TIER_SHIP_COUNT

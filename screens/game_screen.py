@@ -1,4 +1,4 @@
-from settings import GRID_SIZE, CELL_SIZE, GRID_SPACING, COLOR_CELL, COLOR_DEAD_SHIP, COLOR_SHOT,  COLOR_SHIP, COLOR_BACKROUND, CENTER_X_SPACING, CENTER_Y_SPACING, SHIP_NUMBER, SCREEN_HEIGHT, SCREEN_WIDTH, DEBUG_MODE, ShipPlacementMode
+from settings import GRID_SIZE, CELL_SIZE, GRID_SPACING, COLOR_CELL, COLOR_DEAD_SHIP, COLOR_SHOT,  COLOR_SHIP, COLOR_BACKROUND, CENTER_X_SPACING, CENTER_Y_SPACING, SCREEN_HEIGHT, SCREEN_WIDTH, DEBUG_MODE, ShipPlacementMode
 from enum import Enum, auto
 import pygame
 import random
@@ -33,6 +33,7 @@ class game_Screen:
         self.enemy_selected_cells = set()
         self.enemy_ship_cells = set()
         self.enemy_turn_end_time = None
+        self.win_end_time = None
 
         self.player_win = None
 
@@ -41,6 +42,19 @@ class game_Screen:
         if self.settings.ship_placement_mode == ShipPlacementMode.AUTO:
             self.auto_planning(self.ship_cells)
             self.stage = GameStage.PLAYING
+
+    def death_enemy_turn(self):
+        self.turn = Turn.ENEMY
+
+        while True:
+            x, y = random.randint(0, GRID_SIZE - 1), random.randint(0, GRID_SIZE - 1)
+
+            if (y, x) not in self.selected_cells:
+                self.selected_cells.add((y, x))
+                break
+
+
+        self.enemy_turn_end_time = pygame.time.get_ticks() + 1
 
     def dummy_enemy_turn(self):
         self.turn = Turn.ENEMY
@@ -57,7 +71,7 @@ class game_Screen:
 
     def auto_planning(self, ship_list):
         while True:
-            if len(ship_list) == SHIP_NUMBER:
+            if len(ship_list) == self.settings.first_tier_ship_count:
                 break
 
             rand1 = random.randint(0, GRID_SIZE - 1)
@@ -76,7 +90,7 @@ class game_Screen:
             and vertical_offset % step < CELL_SIZE
         ):
             if event.button == 1:
-                if len(self.ship_cells) < SHIP_NUMBER:
+                if len(self.ship_cells) < self.settings.first_tier_ship_count:
                     self.ship_cells.add((horizontal_cell, vertical_cell))
             elif event.button == 3:
                 if not (horizontal_cell, vertical_cell) in self.ship_cells:
@@ -84,12 +98,15 @@ class game_Screen:
 
                 self.ship_cells.remove((horizontal_cell, vertical_cell))
 
-        if len(self.ship_cells) == SHIP_NUMBER:
+        if len(self.ship_cells) == self.settings.first_tier_ship_count:
             self.stage = GameStage.READY
         else:
             self.stage = GameStage.PLANNING
 
     def handle_events(self, events):
+        if self.player_win != None and self.win_end_time != None and pygame.time.get_ticks() >= self.win_end_time:
+            return "main_menu"
+
         self.update_enemy_turn()
         step = CELL_SIZE + GRID_SPACING
         for event in events:
@@ -138,7 +155,7 @@ class game_Screen:
                     enemy_cell = (int(enemy_horizontal_offset // step), int(vertical_cell))
                     if enemy_cell not in self.enemy_selected_cells:
                         self.enemy_selected_cells.add(enemy_cell)
-                        self.dummy_enemy_turn()
+                        self.death_enemy_turn()
 
 
             killed_ships = 0
@@ -150,10 +167,12 @@ class game_Screen:
                     if (y, x) in self.enemy_selected_cells and (y, x) in self.enemy_ship_cells:
                         enemy_killed_ships += 1
 
-            if killed_ships == SHIP_NUMBER:
+            if killed_ships == self.settings.first_tier_ship_count and self.win_end_time == None:
                 self.player_win = False
-            elif enemy_killed_ships == SHIP_NUMBER:
+                self.win_end_time = pygame.time.get_ticks() + 1000
+            elif enemy_killed_ships == self.settings.first_tier_ship_count and self.win_end_time == None:
                 self.player_win = True
+                self.win_end_time = pygame.time.get_ticks() + 1000
                     
     def draw(self, font):
         text = font.render("Your board", False, (0,0,0))
@@ -169,12 +188,14 @@ class game_Screen:
                 else:
                     turn_text = font.render("The enemy has won", False, (0,0,0))
 
+                
+
             elif self.turn == Turn.PLAYER:
                 turn_text = font.render("Your Turn", False, (0,0,0))
             elif self.turn == Turn.ENEMY:
                 turn_text = font.render("Enemy's Turn", False, (0,0,0))
         else:
-            turn_text = font.render(f"Place your ships ({len(self.ship_cells)}/{SHIP_NUMBER})", False, (0,0,0))
+            turn_text = font.render(f"Place your ships ({len(self.ship_cells)}/{self.settings.first_tier_ship_count})", False, (0,0,0))
 
         self.screen.blit(turn_text, ((SCREEN_WIDTH // 2) - (turn_text.get_size()[0] // 2), (SCREEN_HEIGHT * 0.05)))
 

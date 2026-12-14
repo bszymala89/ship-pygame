@@ -32,7 +32,16 @@ class Settings_menu:
             onchange=self.change_ship_placement_mode
         )
 
-        self.menu.add.vertical_margin(SCREEN_HEIGHT - 250)
+        self.menu.add.range_slider(
+            "First tier ship count",
+            range_values=(1, 5),
+            increment=1,
+            value_format=lambda x: str(int(x)),
+            default=self.read_first_tier_ship_count(),
+            onchange=self.change_first_tier_ship_count
+        )
+
+        self.menu.add.vertical_margin(SCREEN_HEIGHT - (SCREEN_HEIGHT * 0.40))
 
         frame = self.menu.add.frame_h(SCREEN_WIDTH - 1, 60)
 
@@ -67,6 +76,12 @@ class Settings_menu:
     
     def change_ship_placement_mode(self, value, index):
         self.settings.ship_placement_mode = value[0][1]
+
+    def read_first_tier_ship_count(self):
+        return self.settings.first_tier_ship_count
+
+    def change_first_tier_ship_count(self, value):
+        self.settings.first_tier_ship_count = int(value)
 
     def handle_events(self, events):
         self.menu.update(events)

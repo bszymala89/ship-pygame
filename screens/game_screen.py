@@ -1,4 +1,4 @@
-from settings import GRID_SIZE, CELL_SIZE, GRID_SPACING, COLOR_CELL, COLOR_DEAD_SHIP, COLOR_SHOT,  COLOR_SHIP, COLOR_BACKROUND, CENTER_X_SPACING, CENTER_Y_SPACING, SCREEN_HEIGHT, SCREEN_WIDTH, DEBUG_MODE, ShipPlacementMode
+from settings import GRID_SIZE, CELL_SIZE, GRID_SPACING, COLOR_CELL, COLOR_DEAD_SHIP, COLOR_SHOT,  COLOR_SHIP, COLOR_BACKROUND, COLOR_PLAN_SHIP, CENTER_X_SPACING, CENTER_Y_SPACING, SCREEN_HEIGHT, SCREEN_WIDTH, DEBUG_MODE, ShipPlacementMode
 from enum import Enum, auto
 import pygame
 import random
@@ -29,6 +29,8 @@ class game_Screen:
     def start(self):
         self.selected_cells = set()
         self.ship_cells = set()
+
+        self.planning_cells = set()
 
         self.enemy_selected_cells = set()
         self.enemy_ship_cells = set()
@@ -109,6 +111,7 @@ class game_Screen:
 
         self.update_enemy_turn()
         step = CELL_SIZE + GRID_SPACING
+
         for event in events:
             if event.type != pygame.MOUSEBUTTONDOWN or not event.button == 1 and not event.button == 3:
                 continue
@@ -238,6 +241,23 @@ class game_Screen:
         
         # make invisible rect to act as button or make a decorative rect with border radius and backround color
 
+        mouse_pos = pygame.mouse.get_pos()
+
+        step = CELL_SIZE + GRID_SPACING
+        horizontal_offset = mouse_pos[0] - CENTER_Y_SPACING + (SCREEN_WIDTH * 0.25)
+        vertical_offset = mouse_pos[1] - CENTER_X_SPACING
+        horizontal_cell = horizontal_offset // step
+        vertical_cell = vertical_offset // step
+        self.planning_cells.clear()
+
+        if (
+            0 <= horizontal_cell < GRID_SIZE
+            and 0 <= vertical_cell < GRID_SIZE
+            and horizontal_offset % step < CELL_SIZE
+            and vertical_offset % step < CELL_SIZE
+        ):
+            self.planning_cells.add((horizontal_cell, vertical_cell))
+
         for y in range(GRID_SIZE):
             for x in range(GRID_SIZE):
                 color = COLOR_CELL
@@ -247,6 +267,8 @@ class game_Screen:
                     color = COLOR_SHIP
                 elif (y, x) in self.selected_cells:
                     color = COLOR_SHOT
+                elif (y, x) in self.planning_cells:
+                    color = COLOR_PLAN_SHIP
     
                 pygame.draw.rect(
                     self.screen,
